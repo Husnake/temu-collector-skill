@@ -1,0 +1,27 @@
+[project]
+name = "temu-collector"
+version = "0.1.0"
+description = "Local macOS Temu image collector and Nano Banana processing tool"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "pydantic>=2.7",
+    "playwright",
+    "pillow",
+    "imagehash",
+    "httpx",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

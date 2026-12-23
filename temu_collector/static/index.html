@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Temu 跨店图采集与出图工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Health Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div class="brand-text">
+          <h1>Temu 跨店图采集与出图工作台</h1>
+          <p class="brand-subtitle">淘宝同款核验 · 差异化精选 · Nano Banana 去字与 5 图生成</p>
+        </div>
+      </div>
+
+      <div class="topbar-status" aria-label="系统健康状态">
+        <span id="chrome-pill" class="status-pill pill-neutral" title="本地 Google Chrome 状态">
+          <span class="pill-dot"></span>
+          <span id="chrome-pill-text">Chrome 检测中…</span>
+        </span>
+        <span id="agy-pill" class="status-pill pill-neutral" title="agy CLI 状态">
+          <span class="pill-dot"></span>
+          <span id="agy-pill-text">agy 检测中…</span>
+        </span>
+        <span id="engine-badge" class="engine-badge" title="当前生效 AI 引擎">
+          引擎：--
+        </span>
+        <button id="open-settings-btn" type="button" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          设置
+        </button>
+      </div>
+    </header>
+
+    <!-- One-line agy login guide banner (shown when agy CLI not authenticated/ready) -->
+    <div id="auth-guide-bar" class="auth-guide-bar hidden" role="status">
+      <span class="auth-guide-dot" aria-hidden="true"></span>
+      <span id="auth-guide-text">请在终端运行 agy login 登录你的 Google 账号</span>
+      <button id="recheck-health-btn" type="button" class="link-btn">重新检测</button>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="workspace-layout">
+      <!-- Left History Sidebar -->
+      <aside class="sidebar" aria-label="历史采集任务">
+        <div class="sidebar-top">
+          <button id="new-run-btn" type="button" class="btn btn-primary btn-block">
+            <span aria-hidden="true">+</span> 新建采集任务
+          </button>
+        </div>
+
+        <div class="sidebar-heading">
+          <span>历史任务</span>
+          <span id="history-count" class="count-badge">0</span>
+          <button id="refresh-runs-btn" type="button" class="icon-btn" title="刷新任务列表" aria-label="刷新任务列表">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div id="history-list" class="history-list">
+          <div class="history-empty">暂无历史任务</div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- View 1: Upload & Launch Form -->
+        <section id="upload-view" class="panel upload-panel">
+          <div class="panel-header">
+            <div>
+              <h2>上传产品原图，自动完成采集与出图</h2>
+              <p class="panel-desc">系统将在淘宝跨店搜图并核验同款同色，执行去字清理并生成 5 张符合 Temu 规范的高转化图。</p>
+            </div>
+          </div>
+
+          <form id="create-run-form" class="upload-form" novalidate>
+            <!-- Dropzone + Preview -->
+            <div class="form-row-grid">
+              <div class="dropzone-col">
+                <label class="field-label" for="source-file-input">产品原图（必填，作为同款唯一真值）</label>
+                <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖拽或点击上传产品原图">
+                  <input id="source-file-input" name="source" type="file" accept="image/*" class="sr-only" />
+                  <div id="dropzone-empty" class="dropzone-empty">
+                    <div class="dropzone-icon" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                    </div>
+                    <p class="dropzone-title">拖拽图片到此处，或点击选择文件</p>
+                    <p class="dropzone-hint">支持 JPG、PNG、WEBP 等常见图片格式</p>
+                  </div>
+                  <div id="dropzone-preview" class="dropzone-preview hidden">
+                    <img id="preview-img" alt="上传原图预览" />
+                    <div class="preview-meta">
+                      <span id="preview-name" class="preview-name"></span>
+                      <span id="preview-size" class="preview-size"></span>
+                      <div class="preview-actions">
+                        <button id="replace-img-btn" type="button" class="btn btn-secondary btn-xs">更换图片</button>
+                        <button id="clear-img-btn" type="button" class="btn btn-ghost btn-xs">清除</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Config Controls -->
+              <div class="controls-col">
+                <div class="field-group">
+                  <label class="field-label" for="product-hint-input">产品名称 / 品类提示（可选）</label>
+                  <input
+                    id="product-hint-input"
+                    name="product_hint"
+                    type="text"
+                    class="text-input"
+                    maxlength="200"
+                    placeholder="例如：法式碎花雪纺连衣裙 浅蓝色 / 硅胶折叠水杯"
+                  />
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label">Temu 出图比例预设</span>
+                  <div class="preset-grid" role="radiogroup" aria-label="Temu 出图比例预设">
+                    <label class="preset-card" data-preset-card="square_1_1">
+                      <input type="radio" name="temu_preset" value="square_1_1" checked />
+                      <div class="preset-visual preset-1-1" aria-hidden="true">1:1</div>
+                      <div class="preset-info">
+                        <strong>1:1 通用百货</strong>
+                        <span class="preset-spec" data-preset-spec="square_1_1">1200×1200 · &lt; 2MB JPEG</span>
+                      </div>
+                    </label>
+                    <label class="preset-card" data-preset-card="portrait_3_4">
+                      <input type="radio" name="temu_preset" value="portrait_3_4" />
+                      <div class="preset-visual preset-3-4" aria-hidden="true">3:4</div>
+                      <div class="preset-info">
+                        <strong>3:4 服饰/鞋帽</strong>
+                        <span class="preset-spec" data-preset-spec="portrait_3_4">1340×1785 · &lt; 2MB JPEG</span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <label class="checkbox-card" for="generate-on-no-match">
+                  <input id="generate-on-no-match" name="generate_temu_on_no_match" type="checkbox" checked />
+                  <div>
+                    <strong>无同款时仍基于原图生成 5 张 Temu 图</strong>
+                    <span class="checkbox-desc">未采集到同款同色商品时，仍会醒目提示“没有采集到相应同款产品”，并可选继续出图。</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Collapsible 5-Template Prompt Editor -->
+            <details id="templates-details" class="accordion">
+              <summary class="accordion-summary">
+                <span class="accordion-title">自定义 5 张 Temu 风格模板</span>
+                <span class="accordion-tag">可编辑名称与提示词</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="accordion-toolbar">
+                  <span class="muted-sm">每次任务启动时会保存当前 5 个模板快照，修改不影响历史任务。</span>
+                  <button id="reset-templates-btn" type="button" class="btn btn-secondary btn-xs">恢复默认模板</button>
+                </div>
+                <div id="template-editor-list" class="template-editor-list"></div>
+              </div>
+            </details>
+
+            <!-- Collapsible Manual Taobao Links -->
+            <details id="manual-links-details" class="accordion">
+              <summary class="accordion-summary">
+                <span class="accordion-title">手动粘贴淘宝商品链接</span>
+                <span class="accordion-tag">可选兜底 · 1–12 个</span>
+              </summary>
+              <div class="accordion-body">
+                <label class="field-label" for="manual-urls-input">每行粘贴一个淘宝 / 天猫商品链接（填写后将跳过自动搜图，直接抓取这些链接）</label>
+                <textarea
+                  id="manual-urls-input"
+                  name="manual_urls"
+                  class="textarea-input mono"
+                  rows="4"
+                  placeholder="https://item.taobao.com/item.htm?id=1234567890&#10;https://detail.tmall.com/item.htm?id=0987654321"
+                ></textarea>
+                <div class="field-help">
+                  <span id="manual-url-counter">当前 0 条链接（最多 12 条）</span>
+                </div>
+              </div>
+            </details>
+
+            <div id="form-error" class="inline-alert alert-error hidden" role="alert"></div>
+
+            <div class="form-submit-bar">
+              <button id="start-run-btn" type="submit" class="btn btn-primary btn-lg">
+                开始采集并自动出图
+              </button>
+              <span class="muted-sm">任务在后台运行，可随时切换查看历史记录或关闭页面后重开。</span>
+            </div>
+          </form>
+        </section>
+
+        <!-- View 2: Run Workspace (Progress + Results) -->
+        <section id="run-view" class="run-workspace hidden">
+          <!-- Run Summary Header -->
+          <div class="panel run-header-card">
+            <div class="run-header-main">
+              <img id="run-source-thumb" class="run-source-thumb" alt="原图缩略图" />
+              <div class="run-header-info">
+                <div class="run-title-row">
+                  <h2 id="run-title">--</h2>
+                  <span id="run-status-pill" class="status-pill pill-neutral">--</span>
+                  <span id="run-preset-pill" class="meta-chip">--</span>
+                  <span id="run-mode-pill" class="meta-chip hidden">手动链接</span>
+                </div>
+                <div class="run-meta-row">
+                  <span class="mono" id="run-id-text">--</span>
+                  <span>·</span>
+                  <span id="run-time-text">--</span>
+                </div>
+              </div>
+            </div>
+            <div class="run-header-actions">
+              <button id="cancel-run-btn" type="button" class="btn btn-danger-outline btn-sm hidden">取消任务</button>
+              <button id="back-to-upload-btn" type="button" class="btn btn-secondary btn-sm">+ 新建采集任务</button>
+            </div>
+          </div>
+
+          <!-- Human Verification Banner -->
+          <div id="verification-banner" class="verification-banner hidden" role="alert">
+            <div class="verification-icon" aria-hidden="true">!</div>
+            <div class="verification-content">
+              <h3>请在弹出的 Chrome 窗口完成登录/滑块验证</h3>
+              <p id="verification-reason">淘宝触发了安全验证，请切到弹出的 Chrome 窗口完成操作后点击继续。</p>
+              <div class="verification-actions">
+                <button id="resume-run-btn" type="button" class="btn btn-warning">我已完成验证，继续采集</button>
+                <button id="cancel-verification-btn" type="button" class="btn btn-secondary">取消任务</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Error / Cancelled Banner -->
+          <div id="run-error-banner" class="inline-alert alert-error hidden" role="alert"></div>
+          <div id="run-cancelled-banner" class="inline-alert alert-neutral hidden" role="status">
+            任务已取消。可点击上方“新建采集任务”重新发起。
+          </div>
+
+          <!-- 5-Stage Progress Stepper -->
+          <div class="panel stepper-panel">
+            <div class="stepper-header">
+              <div class="stepper-title-group">
+                <h3>执行进度</h3>
+                <span id="substage-text" class="substage-text">--</span>
+              </div>
+              <div id="progress-counters" class="progress-counters"></div>
+            </div>
+            <ol id="stepper-list" class="stepper-list" aria-label="五阶段执行进度">
+              <li class="step-item" data-step="1">
+                <span class="step-circle">1</span>
+                <span class="step-label">淘宝跨店采集</span>
+              </li>
+              <li class="step-item" data-step="2">
+                <span class="step-circle">2</span>
+                <span class="step-label">同款同色核验</span>
+              </li>
+              <li class="step-item" data-step="3">
+                <span class="step-circle">3</span>
+                <span class="step-label">差异化精选</span>
+              </li>
+              <li class="step-item" data-step="4">
+                <span class="step-circle">4</span>
+                <span class="step-label">Nano Banana 去字</span>
+              </li>
+              <li class="step-item" data-step="5">
+                <span class="step-circle">5</span>
+                <span class="step-label">生成 Temu 风格图</span>
+              </li>
+            </ol>
+
+            <!-- Collapsible Live Log Drawer -->
+            <details id="log-drawer" class="log-drawer">
+              <summary class="log-drawer-summary">
+                <span>实时运行日志</span>
+                <span id="log-status-hint" class="muted-sm">点击展开</span>
+              </summary>
+              <div class="log-drawer-body">
+                <pre id="log-output" class="log-output">暂无日志输出</pre>
+              </div>
+            </details>
+          </div>
+
+          <!-- Direct Results Delivery Section -->
+          <div id="results-panel" class="panel results-panel">
+            <!-- Prominent No-Match Alert -->
+            <div id="no-match-banner" class="no-match-banner hidden" role="alert">
+              <div class="no-match-badge" aria-hidden="true">未匹配</div>
+              <div>
+                <h3 id="no-match-title">没有采集到相应同款产品</h3>
+                <p id="no-match-desc"></p>
+              </div>
+            </div>
+
+            <!-- Delivery Toolbar -->
+            <div class="results-toolbar">
+              <div class="tabs" role="tablist" aria-label="结果图片分类">
+                <button
+                  id="tab-btn-cleaned"
+                  type="button"
+                  class="tab-btn active"
+                  role="tab"
+                  aria-selected="true"
+                  aria-controls="tab-panel-cleaned"
+                  data-tab="cleaned"
+                >
+                  去字参考图
+                  <span id="tab-count-cleaned" class="tab-badge">0/15</span>
+                </button>
+                <button
+                  id="tab-btn-temu"
+                  type="button"
+                  class="tab-btn"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="tab-panel-temu"
+                  data-tab="temu"
+                >
+                  Temu 风格图
+                  <span id="tab-count-temu" class="tab-badge">0/5</span>
+                </button>
+              </div>
+
+              <div class="delivery-actions">
+                <a id="download-zip-btn" class="btn btn-primary btn-sm" href="#" download>
+                  打包下载 ZIP
+                </a>
+                <button id="open-folder-btn" type="button" class="btn btn-secondary btn-sm">
+                  在 Finder 中打开
+                </button>
+              </div>
+            </div>
+
+            <!-- Tab 1: Cleaned Reference Images -->
+            <div id="tab-panel-cleaned" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-cleaned">
+              <div id="cleaned-grid" class="cleaned-grid"></div>
+              <div id="cleaned-empty" class="empty-state hidden">暂无去字参考图。</div>
+            </div>
+
+            <!-- Tab 2: Temu Style Images -->
+            <div id="tab-panel-temu" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-temu">
+              <div id="temu-grid" class="temu-grid"></div>
+              <div id="temu-empty" class="empty-state hidden">暂无 Temu 风格图。</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">系统设置</h2>
+        <button id="close-settings-btn" type="button" class="icon-btn" aria-label="关闭设置">×</button>
+      </div>
+      <form id="settings-form" class="modal-body">
+        <div class="settings-section">
+          <h3>采集与并发参数</h3>
+          <div class="settings-grid">
+            <label class="field-group">
+              <span class="field-label">最大店铺数 (max_shops)</span>
+              <input id="set-max-shops" type="number" min="1" max="50" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">详情页补抓店铺数 (detail_shops)</span>
+              <input id="set-detail-shops" type="number" min="0" max="12" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">单店最大图数 (max_per_shop)</span>
+              <input id="set-max-per-shop" type="number" min="1" max="20" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">去重候选上限 (max_dedup_candidates)</span>
+              <input id="set-max-dedup" type="number" min="1" max="200" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">去字参考图上限 (max_cleaned_images)</span>
+              <input id="set-max-cleaned" type="number" min="1" max="30" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">Nano Banana 并发度</span>
+              <input id="set-concurrency" type="number" min="1" max="8" class="text-input" required />
+            </label>
+            <label class="field-group">
+              <span class="field-label">默认 Temu 比例预设</span>
+              <select id="set-default-preset" class="text-input">
+                <option value="square_1_1">1:1 通用百货 (1200×1200)</option>
+                <option value="portrait_3_4">3:4 服饰/鞋帽 (1340×1785)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>AI 出图引擎</h3>
+          <div class="settings-grid">
+            <label class="field-group">
+              <span class="field-label">AI 引擎 (ai_engine)</span>
+              <select id="set-ai-engine" class="text-input">
+                <option value="agy_cli">agy_cli（本地订阅 CLI）</option>
+                <option value="conversation_api">conversation_api（本地对话 API）</option>
+                <option value="gemini_api_stub">gemini_api_stub（预留直连 API）</option>
+              </select>
+            </label>
+            <label class="field-group">
+              <span class="field-label">agy 模型名 (agy_model，可选)</span>
+              <input id="set-agy-model" type="text" class="text-input mono" placeholder="留空使用默认模型" />
+            </label>
+            <label class="field-group field-span-2">
+              <span class="field-label">agy 可执行文件路径 (agy_path)</span>
+              <input id="set-agy-path" type="text" class="text-input mono" placeholder="/Users/you/.local/bin/agy" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section settings-reserved">
+          <div class="section-heading-inline">
+            <h3>预留外部接口（暂未启用）</h3>
+            <span class="meta-chip">预留</span>
+          </div>
+          <div class="settings-grid">
+            <label class="field-group field-span-2">
+              <span class="field-label">Onebound API Key (onebound_api_key)</span>
+              <input id="set-onebound-key" type="password" class="text-input mono" placeholder="后续接入第三方采集接口预留" autocomplete="off" />
+            </label>
+            <label class="field-group">
+              <span class="field-label">Gemini API Key (gemini_api_key)</span>
+              <input id="set-gemini-key" type="password" class="text-input mono" placeholder="后续直连 Gemini API 预留" autocomplete="off" />
+            </label>
+            <label class="field-group">
+              <span class="field-label">Gemini Base URL (gemini_base_url)</span>
+              <input id="set-gemini-url" type="url" class="text-input mono" placeholder="https://generativelanguage.googleapis.com" />
+            </label>
+          </div>
+        </div>
+
+        <div id="settings-error" class="inline-alert alert-error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button id="cancel-settings-btn" type="button" class="btn btn-secondary">取消</button>
+          <button id="save-settings-btn" type="submit" class="btn btn-primary">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lightbox / Comparison Modal -->
+  <div id="lightbox-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div>
+          <h2 id="lightbox-title">图片预览</h2>
+          <p id="lightbox-subtitle" class="muted-sm"></p>
+        </div>
+        <div class="modal-header-right">
+          <a id="lightbox-download" class="btn btn-secondary btn-xs" href="#" download>下载图片</a>
+          <button id="close-lightbox-btn" type="button" class="icon-btn" aria-label="关闭预览">×</button>
+        </div>
+      </div>
+      <div id="lightbox-body" class="modal-body lightbox-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

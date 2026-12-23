@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+temu_collector/.venv/
+temu_collector/.chrome_profile/
+temu_collector/runs/
+temu_collector/settings.json
+temu_collector/verified_engine.json
